@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none';">
+  <title>EInvoiceFix — Offline Stripe Invoice to XRechnung XML Converter &amp; Pre-Check</title>
+  <meta name="description" content="Stripe Invoicing doesn't natively generate German e-invoices. Convert Stripe Invoice JSON or CSV into XRechnung XML 100% offline and pre-check missing fields and rounding diffs before official validation.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EInvoiceFix — Offline Stripe Invoice to XRechnung XML Converter &amp; Pre-Check">
+  <meta property="og:description" content="100% offline Stripe JSON/CSV to German XRechnung XML generator &amp; pre-check for domestic B2B issuers preparing for Germany's 2027 e-invoicing rules.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="assets/og-image.png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge-row">
+      <span class="badge ok">100% Offline • Strict CSP (connect-src 'none')</span>
+      <span class="badge">Stripe JSON/CSV → XRechnung 3.0 UBL 2.1</span>
+      <span class="badge warn">Offline Pre-Check Only • Not Tax Advice</span>
+    </div>
+
+    <h1>Convert Stripe Invoices to XRechnung XML Offline &amp; Pre-Check Gaps</h1>
+    <p class="sub">
+      Stripe Invoicing does not natively generate or transmit German structured e-invoices. Drop your <strong>Stripe Invoice JSON</strong> or <strong>Dashboard CSV</strong> locally to generate XRechnung 3.0 UBL 2.1 XML and surface missing EN 16931 fields or 1-cent rounding drift before running an official validator.
+    </p>
+
+    <div class="timeline-grid">
+      <div class="card">
+        <h3>Jan 1, 2027 (&gt; €800,000 Turnover)</h3>
+        <p>Issuers with <strong>2026 total turnover over €800,000</strong> must in principle issue structured e-invoices for domestic German B2B transactions completed on or after Jan 1, 2027.</p>
+      </div>
+      <div class="card">
+        <h3>Through Dec 31, 2027 (≤ €800,000)</h3>
+        <p>Issuers with 2026 turnover <strong>up to €800,000</strong> may still issue paper (or PDF with recipient consent) for 2027 transactions. Full mandate for all turnovers starts <strong>Jan 1, 2028</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Jun 30, 2027 (2025/2026 Backlog Only)</h3>
+        <p>Jun 30, 2027 is <em>not</em> a universal PDF cutoff — it only covers invoices for <strong>2025 or 2026</strong> transactions issued and sent before Jun 30, 2027.</p>
+      </div>
+    </div>
+
+    <div class="notice">
+      <strong>Pre-Check Disclaimer:</strong> Free standalone XML validators already exist (such as offline browser validators). EInvoiceFix bridges the missing step from <strong>Stripe JSON/CSV → XRechnung XML</strong> and runs an offline field &amp; cent-rounding pre-check. Output is <strong>not tax or legal advice</strong> and does <strong>not guarantee passing official KoSIT validation</strong> — always run your generated XML through an official validator before sending.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">1. Seller Master Profile (Saved Locally in Browser)</h3>
+        <div class="form-grid">
+          <div><label for="sName">Seller Legal Name (BT-27)</label><input id="sName" type="text" value="Muster SaaS GmbH"></div>
+          <div><label for="sVat">German USt-IdNr / Tax ID (BT-31)</label><input id="sVat" type="text" value="DE123456789"></div>
+          <div><label for="sStreet">Street (BT-35)</label><input id="sStreet" type="text" value="Friedrichstr. 100"></div>
+          <div><label for="sPostal">Postal Code (BT-38)</label><input id="sPostal" type="text" value="10117"></div>
+          <div><label for="sCity">City (BT-37)</label><input id="sCity" type="text" value="Berlin"></div>
+          <div><label for="sCountry">Country (BT-40)</label><input id="sCountry" type="text" value="DE"></div>
+          <div><label for="sEmail">Electronic Address / Email (BT-34)</label><input id="sEmail" type="email" value="billing@muster-saas.example"></div>
+          <div><label for="sContact">Contact Name (BT-41)</label><input id="sContact" type="text" value="Billing Desk"></div>
+          <div><label for="sPhone">Contact Phone (BT-42)</label><input id="sPhone" type="text" value="+49 30 000000"></div>
+          <div><label for="sIban">SEPA IBAN (BT-84)</label><input id="sIban" type="text" value="DE89370400440532013000"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:10px;">2. Paste or Load Stripe Invoice JSON / CSV</h3>
+        <textarea id="stripeInput" placeholder="Paste Stripe API Invoice JSON (single object or { data: [...] } list) or Stripe Dashboard Invoice CSV..."></textarea>
+        <div class="btn-row">
+          <button id="btnSample" class="primary" type="button">Load Synthetic Stripe Sample (2 Invoices)</button>
+          <button id="btnConvert" type="button">Convert &amp; Pre-Check</button>
+          <label class="btn" style="margin:0;">
+            Load JSON / CSV File
+            <input id="fileInput" type="file" accept=".json,.csv,application/json,text/csv" style="display:none">
+          </label>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#9fb0d6;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="optReconcile" type="checkbox">
+            Recalculate XML tax amount from line net × VAT% to align 1-cent rounding drift (verify against accounting ledger)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="k">Invoices Parsed</div><div id="statCount" class="v">0</div></div>
+      <div class="stat danger"><div class="k">Missing / Error Checks</div><div id="statErrors" class="v">0</div></div>
+      <div class="stat warn"><div class="k">Warnings (BT-10 / Rounding)</div><div id="statWarns" class="v">0</div></div>
+      <div class="stat"><div class="k">Invoices with Cent Drift</div><div id="statDrift" class="v">0</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <strong style="font-size:15px;">3. Pre-Check Results &amp; XML Downloads</strong>
+        <div class="btn-row" style="margin-top:0;">
+          <button id="btnBatchZip" class="primary" type="button">Export Batch XRechnung ZIP (Pro)</button>
+          <button id="btnAuditCsv" type="button">Export Pre-Check Audit CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Buyer</th>
+              <th>Gross Total</th>
+              <th>Pre-Check</th>
+              <th>Missing Fields &amp; Rounding Notes</th>
+              <th>XML</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="6" style="text-align:center;color:#9fb0d6;padding:24px;">Load the synthetic Stripe JSON sample or paste your Stripe export to generate XRechnung XML offline.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:8px;">4. Generated XRechnung 3.0 UBL 2.1 XML Preview (First Invoice)</h3>
+      <pre id="xmlPreview">&lt;!-- Converted XRechnung XML will appear here --&gt;</pre>
+    </div>
+
+    <div class="pro-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <strong style="font-size:15px;color:#fbbf24;">EInvoiceFix Pro Offline Kit — $24 One-Time</strong>
+          <p style="margin:4px 0 0;font-size:13px;color:#cbd5e1;">
+            Free mode converts and downloads 1 Stripe invoice XML at a time with full pre-checks. Unlock Pro for unlimited batch Stripe JSON/CSV conversion to a single offline ZIP of XRechnung XMLs + Audit CSV.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="unlockInput" type="text" placeholder="EINV-PRO-XXXX" style="width:170px;">
+          <button id="btnUnlock" class="amber" type="button">Unlock Pro</button>
+        </div>
+      </div>
+      <div id="proStatus" style="margin-top:8px;font-size:12px;color:#9fb0d6;">Free tier active (1 XML download per run).</div>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary>Do all German companies have to stop sending PDFs on January 1, 2027?</summary>
+        <p>No. From January 1, 2027, the structured e-invoice issuance obligation applies in principle to domestic B2B transactions by issuers whose <strong>2026 total turnover exceeded €800,000</strong>. Businesses at or below €800,000 may continue using paper (or PDF with recipient consent) through December 31, 2027, with the general obligation starting January 1, 2028.</p>
+      </details>
+      <details>
+        <summary>Does passing EInvoiceFix's pre-check mean my XML is guaranteed KoSIT-valid?</summary>
+        <p>No. EInvoiceFix performs an offline structural &amp; arithmetic pre-check while converting Stripe JSON/CSV to XRechnung 3.0 UBL 2.1 XML. It is not tax advice and does not replace running an official KoSIT / EN 16931 validator.</p>
+      </details>
+    </div>
+
+    <footer>
+      EInvoiceFix runs 100% locally in your browser with zero uploads and strict CSP (<code>connect-src 'none'</code>). Output is provided for technical preparation and pre-checking only and is not tax or legal advice.
+    </footer>
+  </div>
+
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/einvoicefix.js"></script>
+</body>
+</html>

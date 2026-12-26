@@ -1,0 +1,10 @@
+{
+  "toolId": "einvoice-fix",
+  "name": "EInvoiceFix",
+  "tagline": "Offline Stripe Invoice JSON/CSV to German XRechnung XML Converter & Pre-Check",
+  "proPriceUsd": 24,
+  "proZipFilename": "einvoicefix-pro-offline-v1.zip",
+  "unlockPrefix": "EINV-PRO-",
+  "freeBatchLimit": 1,
+  "checkoutUrl": ""
+}
