@@ -6,5 +6,7 @@
   "proZipFilename": "einvoicefix-pro-offline-v1.zip",
   "unlockPrefix": "EINV-PRO-",
   "freeBatchLimit": 1,
-  "checkoutUrl": ""
+  "checkoutUrl": "https://soldevtools.sell.app/product/einvoicefix-offline-stripe-invoice-to-xrechnung-xml-converter-pre-check",
+  "proPriceLabel": "$24 one-time",
+  "offlinePro": false
 }

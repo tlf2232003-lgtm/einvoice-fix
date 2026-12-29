@@ -520,9 +520,6 @@
     return lines.join('\n');
   }
 
-  function validateUnlockCode(code) {
-    return /^EINV-PRO-[A-Z0-9]{4,16}$/i.test(String(code || '').trim());
-  }
 
   return {
     CONFIG: CONFIG,
@@ -531,8 +528,7 @@
     precheckInvoice: precheckInvoice,
     generateXRechnungXML: generateXRechnungXML,
     buildStoredZip: buildStoredZip,
-    buildAuditCsv: buildAuditCsv,
-    validateUnlockCode: validateUnlockCode
+    buildAuditCsv: buildAuditCsv
   };
 });
 
@@ -543,7 +539,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (!api) return;
 
     const $ = function (id) { return document.getElementById(id); };
-    let unlocked = !!api.CONFIG.isPro;
+    let unlocked = (typeof window !== "undefined" && !!window.EINVOICE_FIX_CONFIG && window.EINVOICE_FIX_CONFIG.offlinePro === true);
     let lastResults = [];
 
     function getSeller() {
@@ -698,22 +694,39 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       downloadBlob('einvoicefix-precheck-audit.csv', new Blob([api.buildAuditCsv(lastResults)], { type: 'text/csv;charset=utf-8' }));
     });
 
-    $('btnUnlock').addEventListener('click', function () {
-      if (api.validateUnlockCode($('unlockInput').value)) {
-        unlocked = true;
-        $('proStatus').textContent = 'PRO UNLOCKED — Unlimited Stripe batch XRechnung XML ZIP exports enabled.';
-        $('proStatus').style.color = '#34d399';
-      } else {
-        $('proStatus').textContent = 'Invalid code format. Expected EINV-PRO-XXXX.';
-        $('proStatus').style.color = '#f87171';
-      }
-    });
 
-    if (unlocked) {
-      $('proStatus').textContent = 'PRO OFFLINE EDITION — Unlimited batch ZIP exports pre-unlocked.';
-      $('proStatus').style.color = '#34d399';
-    }
 
     loadSeller();
   });
 }
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.EINVOICE_FIX_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
+})();
